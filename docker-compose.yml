@@ -1,0 +1,54 @@
+version: '3.9'
+
+services:
+  backend:
+    build: ./backend
+    container_name: ai-email-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ai_email_assistant
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - DEMO_MODE=true
+      - SECRET_KEY=change-me-in-production
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - postgres
+      - ollama
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: ai-email-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai-email-postgres
+    environment:
+      POSTGRES_DB: ai_email_assistant
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-email-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama_data:
